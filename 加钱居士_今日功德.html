@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>加钱居士 · 今日功德</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#ffd166;--muted:#98a0b3}
+    html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,'PingFang SC','Hiragino Sans GB',"Microsoft Yahei",sans-serif;background:linear-gradient(180deg,#071226 0%, #0b1630 100%);color:#e6eef8}
+    .wrap{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+    .card{width:100%;max-width:420px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:18px;padding:28px;box-shadow:0 10px 30px rgba(2,6,23,0.6);text-align:center}
+    h1{margin:0 0 8px;font-size:20px;letter-spacing:1px}
+    p.lead{margin:0 0 20px;color:var(--muted)}
+    .badge{display:inline-block;padding:8px 14px;border-radius:999px;background:rgba(255,209,102,0.12);color:var(--accent);font-weight:600}
+    .big{font-size:26px;margin:18px 0;font-weight:700}
+    .btn{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px 14px;border-radius:12px;color:inherit;cursor:pointer}
+    .btn:active{transform:scale(0.99)}
+    .done{margin-top:16px;color:#9be7b4}
+
+    /* 弹出动画 */
+    .toast{position:fixed;left:50%;top:22%;transform:translateX(-50%) scale(0.9);min-width:260px;padding:14px 18px;border-radius:12px;background:linear-gradient(90deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));backdrop-filter:blur(6px);box-shadow:0 8px 40px rgba(2,6,23,0.6);opacity:0;pointer-events:none}
+    .toast.show{opacity:1;pointer-events:auto;animation:pop .42s cubic-bezier(.2,.9,.3,1) forwards}
+    @keyframes pop{to{transform:translateX(-50%) scale(1);opacity:1}}
+
+    /* 小纸屑动效（简易 confetti） */
+    .confetti{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+    .confetti i{position:absolute;width:8px;height:12px;opacity:0;transform:translateY(-10px) rotate(0deg);animation:fall 1200ms linear forwards}
+    @keyframes fall{to{opacity:1;transform:translateY(420px) rotate(360deg);opacity:1}}
+
+    footer{margin-top:20px;font-size:12px;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="main">
+      <div class="badge">加钱居士</div>
+      <h1>今日功德模块</h1>
+      <p class="lead">点开即可为加钱居士积一份功德（仅本机/本浏览器记录）</p>
+      <div class="big" id="msg">准备中…</div>
+      <div>
+        <button id="action" class="btn">点我积功德</button>
+      </div>
+      <div class="done" id="status"></div>
+      <footer>可把本文件放到任意静态服务器或直接分享为文件链接</footer>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">
+    <div style="font-weight:700">加钱居士今日功德+1</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">功德会记录在你的浏览器中。想重复计数请清除浏览器数据。</div>
+  </div>
+
+  <div class="confetti" id="confetti"></div>
+
+  <script>
+    // 简单的“每日一次”记录（基于浏览器 localStorage）
+    const KEY = 'jiaqianjushi_last_date_v1';
+    const countKEY = 'jiaqianjushi_total_count_v1';
+    const today = new Date().toISOString().slice(0,10); // YYYY-MM-DD
+
+    const action = document.getElementById('action');
+    const msg = document.getElementById('msg');
+    const status = document.getElementById('status');
+    const toast = document.getElementById('toast');
+    const confetti = document.getElementById('confetti');
+
+    function getSavedDate(){ return localStorage.getItem(KEY); }
+    function getTotal(){ return parseInt(localStorage.getItem(countKEY) || '0',10); }
+    function setSavedDate(d){ localStorage.setItem(KEY,d); }
+    function setTotal(n){ localStorage.setItem(countKEY, String(n)); }
+
+    function showToast(){
+      toast.classList.add('show');
+      createConfetti();
+      setTimeout(()=>{ toast.classList.remove('show'); confetti.innerHTML=''; }, 2500);
+    }
+
+    function createConfetti(){
+      confetti.innerHTML = '';
+      const colors = ['#ffd166','#06d6a0','#118ab2','#ef476f','#ffd166'];
+      for(let i=0;i<18;i++){
+        const el = document.createElement('i');
+        el.style.left = Math.round(Math.random()*100)+'%';
+        el.style.top = '-10%';
+        el.style.background = colors[i%colors.length];
+        el.style.transform = 'translateY(-10px) rotate('+Math.round(Math.random()*360)+'deg)';
+        el.style.animationDuration = (900 + Math.round(Math.random()*800))+'ms';
+        confetti.appendChild(el);
+      }
+    }
+
+    function updateUI(){
+      const saved = getSavedDate();
+      const total = getTotal();
+      if(saved === today){
+        msg.textContent = '今日已功德+1';
+        action.textContent = '今日已办结';
+        action.disabled = true;
+        status.textContent = `累计功德：${total} 次`;
+      } else {
+        msg.textContent = '准备为加钱居士积功德';
+        action.textContent = '点我积功德';
+        action.disabled = false;
+        status.textContent = `累计功德：${total} 次`;
+      }
+    }
+
+    action.addEventListener('click', ()=>{
+      const saved = getSavedDate();
+      let total = getTotal();
+      if(saved === today){
+        // already done today
+        msg.textContent = '今日已功德+1';
+        action.disabled = true;
+        return;
+      }
+      // set today as done
+      setSavedDate(today);
+      total += 1;
+      setTotal(total);
+      msg.textContent = '今日已功德+1';
+      action.textContent = '今日已办结';
+      action.disabled = true;
+      status.textContent = `累计功德：${total} 次`;
+      showToast();
+    });
+
+    // allow tap anywhere on the card to trigger (mobile friendly)
+    document.querySelector('.card').addEventListener('click', (e)=>{
+      // don't trigger when clicking the disabled button or footer
+      if(e.target === action || action.disabled) return;
+      if(action.disabled) return;
+      action.click();
+    });
+
+    // 初始化
+    updateUI();
+  </script>
+</body>
+</html>
